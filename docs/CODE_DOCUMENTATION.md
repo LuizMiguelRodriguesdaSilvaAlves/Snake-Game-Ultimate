@@ -178,13 +178,13 @@ The current score can increase or decrease, but never below zero. The high score
 - `personalizacaoCobra.SkinType`: supported skin categories.
 - `exceptions`: a shared `GameModeException` base plus dedicated exceptions for individual modes, score, movement, persistence and navigation.
 
-## 9. Minefield damage and Chaos identity rules
+## 10. Minefield damage and Chaos identity rules
 
 When the player is a snake, Minefield preserves the one-mine-per-regular-food-placement rule and the original 4x4 blast behavior. A head hit throws `MinaExplodiuException`; otherwise, every non-head segment inside the blast removes one tail segment and one score point.
 
 When the active composition renders the player as hunted fruit (Reverse identity), Minefield instead creates a random wave of one to five mines at every ten-point score milestone. When the player remains a snake and Run & Gun is active, each defeated hostile fruit emits a target-defeated event and Minefield creates one random wave of one to five mines. If both Run & Gun and Reverse are active, the event callback defers to the ten-point milestone path so a single hostile-fruit defeat does not create duplicate waves. Touching a mine starts the warning animation, but the eventual explosion is always fatal for this identity—even if the player moves away during the warning—and throws `MinaExplodiuException`. Mine generation uses the full `GameModeContext`: it excludes the outer board ring, the active snake body, regular food and every blocked cell contributed by the composite, including Obstacle Maze. The next milestone is tracked so one score threshold cannot spawn duplicate waves.
 
-## 10. Game-mode exception hierarchy
+## 11. Game-mode exception hierarchy
 
 Every mode-specific exception extends `exceptions.GameModeException`, which itself extends `RuntimeException`. This keeps mode failures compatible with the shared `GamePanel` recovery path while allowing callers and tests to identify the failing mechanic precisely.
 
@@ -204,7 +204,7 @@ Every mode-specific exception extends `exceptions.GameModeException`, which itse
 
 These exceptions represent invalid lifecycle inputs, malformed update contexts, impossible mode-specific operations or violated invariants. Expected gameplay events—such as a projectile hitting a fruit, a boss reaching the player, a countdown expiring, or a player colliding with an obstacle—remain ordinary game-state transitions and are not modeled as exceptions. Chaos intensity must be explicitly within the supported 0–13 range; invalid values are rejected instead of silently clamped.
 
-## 11. Adding a new game mode
+## 12. Adding a new game mode
 
 1. Create a class in `modosDeJogo` and implement `GameMode`.
 2. Give it a stable, unique ID from `getId()` and a display name from `getName()`.
@@ -215,6 +215,6 @@ These exceptions represent invalid lifecycle inputs, malformed update contexts, 
 7. Add its UI description and update this document and the README.
 8. Add or extend smoke tests for its core mechanics.
 
-## 12. Build and verification
+## 13. Build and verification
 
 The application targets Java 17 or newer and uses only the Java standard library. Run `scripts/test.sh` from the project root to compile the source and execute the dependency-free smoke tests. The tests cover the catalog size, unique mode IDs, Chaos boundaries and Normal/Reverse ordering probability, snake continuity/shrinking, independent score files, Minefield snake damage, fruit-identity ten-point mine waves, wall/Obstacle Maze-safe mine placement and fatal MinaExplodiuException handling, Run & Gun hostile-fruit defeats triggering Minefield waves, projectile cancellation, Boss Rush shot charging, projectile damage, guardian defeat/reward, next-guardian progression and temporary damage protection, Golden Fruit wall/obstacle avoidance, Portal relocation with a composite obstacle map, and invalid-input handling for each of the eleven mode-specific exceptions.
