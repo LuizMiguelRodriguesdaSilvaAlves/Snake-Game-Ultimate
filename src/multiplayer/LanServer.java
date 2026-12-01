@@ -33,6 +33,7 @@ public final class LanServer implements AutoCloseable {
     private static final int COLUMNS = 30;
     private static final int ROWS = 20;
     private static final int MAX_CLIENT_MESSAGE_LENGTH = 256;
+    private static final int HANDSHAKE_TIMEOUT_MILLIS = 5_000;
 
     private static final class PlayerState {
         final int id;
@@ -74,7 +75,10 @@ public final class LanServer implements AutoCloseable {
         @Override public void run() {
             try {
                 String line;
-                while (!closed.get() && (line=readBoundedLine(input, MAX_CLIENT_MESSAGE_LENGTH))!=null) handle(this,line);
+                while (!closed.get() && (line=readBoundedLine(input, MAX_CLIENT_MESSAGE_LENGTH))!=null) {
+                    handle(this,line);
+                    if (player != null && socket.getSoTimeout() != 0) socket.setSoTimeout(0);
+                }
             } catch (IOException ignored) {
                 // A dropped peer is marked inactive by the cleanup path below.
             } finally { disconnect(this); }
@@ -133,6 +137,7 @@ public final class LanServer implements AutoCloseable {
             try {
                 Socket socket=serverSocket.accept();
                 socket.setTcpNoDelay(true);
+                socket.setSoTimeout(HANDSHAKE_TIMEOUT_MILLIS);
                 Peer peer=new Peer(socket);
                 synchronized(this) {
                     if(starting || running || finished) {
