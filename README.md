@@ -188,14 +188,14 @@ Snake-Game-Ultimate/
 │   │   ├── Direction.java
 │   │   └── Snake.java
 │   ├── tela/
-│       ├── GameOverScreen.java
-│       ├── GamePanel.java
-│       ├── Main.java
-│       ├── MenuInicial.java
-│       ├── TelaConfiguracaoMapa.java
-│       ├── TelaPersonalizacaoCobra.java
-│       ├── TelaSelecaoModoJogo.java
-│       └── TelaSelecaoTema.java
+│   │   ├── GameOverScreen.java
+│   │   ├── GamePanel.java
+│   │   ├── Main.java
+│   │   ├── MenuInicial.java
+│   │   ├── TelaConfiguracaoMapa.java
+│   │   ├── TelaPersonalizacaoCobra.java
+│   │   ├── TelaSelecaoModoJogo.java
+│   │   └── TelaSelecaoTema.java
 │   └── module-info.java
 ├── tests/
 │   └── ModeSystemSmokeTest.java
