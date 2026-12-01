@@ -4,6 +4,8 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -79,6 +81,7 @@ public final class ModeSystemSmokeTest {
         verifyGoldenFruitAvoidsWallsAndObstacles();
         verifyPortalAvoidsCompositeObstacles();
         verifyMultiplayerContracts();
+        verifyLanPlayerCapacity();
         verifyLanMajorityVoteAndSnapshots();
         System.out.println("All Snake Ultimate smoke tests passed.");
     }
@@ -92,7 +95,7 @@ public final class ModeSystemSmokeTest {
         for (GameMode mode : GameModeRegistry.createExclusiveModes()) check(ids.add(mode.getId()), "Duplicate secret mode ID.");
     }
 
-    /** Confirms that Chaos supports both the zero-mode and ten-mode boundaries. */
+    /** Confirms that Chaos supports zero intensity and the maximum thirteen-mode boundary. */
     private static void verifyChaosComposition() {
         check(new ModoCaos(0).getModes().size() == 1, "Zero Chaos intensity must fall back to Normal mode.");
         ModoCaos maximum = new ModoCaos(13);
@@ -542,11 +545,68 @@ public final class ModeSystemSmokeTest {
     private static void verifyMultiplayerContracts() {
         MultiplayerProfile profile = new MultiplayerProfile("Player|One", 0xFF00FF00, 0xFF008800, 0xFF000000);
         check("PlayerOne".equals(profile.name()), "LAN player names must be sanitized before entering the protocol.");
+        checkThrows(MultiplayerException.class,
+                () -> new MultiplayerProfile(" |;~ ", 0xFF00FF00, 0xFF008800, 0xFF000000),
+                "A name that becomes empty after sanitization must be rejected.");
+        LanClient invalidPortClient = new LanClient(new LanClient.Listener() { });
+        checkThrows(MultiplayerException.class, () -> invalidPortClient.connect("127.0.0.1", 80, profile),
+                "LAN clients must reject ports outside the supported server range.");
         check(MultiplayerRuleset.fromWire("COMBO") == MultiplayerRuleset.COMBO, "The multiplayer vote catalog must resolve supported rulesets.");
         checkThrows(MultiplayerException.class, () -> MultiplayerRuleset.fromWire("BOSS_RUSH"),
                 "Single-player Boss Rush must not be accepted as a multiplayer ruleset.");
         checkThrows(MultiplayerLobbyException.class, () -> new multiplayer.LanServer(80),
                 "LAN server ports below 1024 must be rejected.");
+    }
+
+    /** Verifies the four-player limit and rejects oversized client protocol frames. */
+    private static void verifyLanPlayerCapacity() throws Exception {
+        int port;
+        try (ServerSocket probe = new ServerSocket(0)) { port = probe.getLocalPort(); }
+        LanServer server = new LanServer(port);
+        CountDownLatch welcomed = new CountDownLatch(LanServer.MAX_PLAYERS);
+        CountDownLatch roomFull = new CountDownLatch(1);
+        List<LanClient> clients = new java.util.ArrayList<>();
+        try {
+            server.start();
+
+            try (Socket raw = new Socket("127.0.0.1", port)) {
+                raw.setSoTimeout(3_000);
+                raw.getOutputStream().write(("X".repeat(300) + "\n").getBytes(StandardCharsets.UTF_8));
+                raw.getOutputStream().flush();
+                check(raw.getInputStream().read() == -1,
+                        "The LAN server must disconnect clients that exceed the message-size limit.");
+            }
+
+            for (int index = 0; index < LanServer.MAX_PLAYERS; index++) {
+                LanClient client = new LanClient(new LanClient.Listener() {
+                    @Override public void onWelcome(int id, boolean host) {
+                        check(id >= 1 && id <= LanServer.MAX_PLAYERS,
+                                "LAN player IDs must remain inside the four-player limit.");
+                        welcomed.countDown();
+                    }
+                    @Override public void onError(String message) {
+                        if (message.contains("ROOM_FULL")) roomFull.countDown();
+                    }
+                });
+                clients.add(client);
+                client.connect("127.0.0.1", port,
+                        new MultiplayerProfile("Player" + (index + 1), 0xFF00FF00, 0xFF008800, 0xFF000000));
+            }
+            check(welcomed.await(5, TimeUnit.SECONDS), "The server must accept four simultaneous LAN players.");
+
+            LanClient overflow = new LanClient(new LanClient.Listener() {
+                @Override public void onError(String message) {
+                    if (message.contains("ROOM_FULL")) roomFull.countDown();
+                }
+            });
+            clients.add(overflow);
+            overflow.connect("127.0.0.1", port,
+                    new MultiplayerProfile("FifthPlayer", 0xFFFF0000, 0xFF880000, 0xFF000000));
+            check(roomFull.await(5, TimeUnit.SECONDS), "The server must reject a fifth LAN player.");
+        } finally {
+            for (LanClient client : clients) client.close();
+            server.close();
+        }
     }
 
     /** Runs a loopback LAN match to verify handshakes, majority voting and host tie-break. */
