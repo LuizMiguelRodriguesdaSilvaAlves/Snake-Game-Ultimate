@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -27,6 +28,9 @@ public final class LanClient implements AutoCloseable {
         default void onDisconnected() { }
     }
 
+    private static final int MAX_SERVER_MESSAGE_LENGTH = 65_536;
+    private static final int CONNECT_TIMEOUT_MILLIS = 5_000;
+
     private final AtomicBoolean closed = new AtomicBoolean();
     private final Listener listener;
     private Socket socket;
@@ -42,13 +46,19 @@ public final class LanClient implements AutoCloseable {
 
     /** Connects to the host and sends this computer's local snake colors. */
     public void connect(String address, int port, MultiplayerProfile profile) {
+        if (closed.get()) throw new MultiplayerException("This LAN client has already been closed.");
         if (socket != null) throw new MultiplayerException("This LAN client is already connected.");
         if (address == null || address.isBlank() || profile == null) {
             throw new MultiplayerException("A host address and player profile are required.");
         }
+        if (port < 1024 || port > 65535) {
+            throw new MultiplayerException("LAN port must be between 1024 and 65535.");
+        }
+        Socket connection = new Socket();
         try {
-            socket = new Socket(address.trim(), port);
-            socket.setTcpNoDelay(true);
+            connection.connect(new InetSocketAddress(address.trim(), port), CONNECT_TIMEOUT_MILLIS);
+            connection.setTcpNoDelay(true);
+            socket = connection;
             input = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
             output = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
             String encodedName = Base64.getUrlEncoder().withoutPadding()
@@ -59,6 +69,7 @@ public final class LanClient implements AutoCloseable {
             reader.setDaemon(true);
             reader.start();
         } catch (IOException exception) {
+            try { connection.close(); } catch (IOException ignored) { }
             close();
             throw new MultiplayerConnectionException("Could not connect to " + address + ":" + port
                     + ". Check the host IP and local network.", exception);
@@ -69,7 +80,7 @@ public final class LanClient implements AutoCloseable {
     private void readLoop() {
         try {
             String line;
-            while (!closed.get() && (line = input.readLine()) != null) {
+            while (!closed.get() && (line = readBoundedLine(input)) != null) {
                 String[] fields = line.split("\\|", -1);
                 switch (fields[0]) {
                     case "WELCOME" -> {
@@ -100,6 +111,24 @@ public final class LanClient implements AutoCloseable {
             if (!closed.get()) listener.onDisconnected();
             close();
         }
+    }
+
+    /**
+     * Reads one bounded server frame and rejects oversized messages before
+     * they can consume unbounded memory in the client.
+     */
+    private static String readBoundedLine(BufferedReader reader) throws IOException {
+        StringBuilder line = new StringBuilder(256);
+        int value;
+        while ((value = reader.read()) != -1) {
+            if (value == '\n') return line.toString();
+            if (value == '\r') continue;
+            if (line.length() >= MAX_SERVER_MESSAGE_LENGTH) {
+                throw new MultiplayerProtocolException("Server message exceeds the allowed size.");
+            }
+            line.append((char) value);
+        }
+        return line.length() == 0 ? null : line.toString();
     }
 
     public int getPlayerId() { return playerId; }
