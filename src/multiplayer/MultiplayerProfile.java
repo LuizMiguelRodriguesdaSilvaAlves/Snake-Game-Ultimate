@@ -3,15 +3,14 @@ package multiplayer;
 import exceptions.MultiplayerException;
 
 import java.awt.Color;
-import java.util.Objects;
 
 /** Stores a local player's display name and the three colors used by their snake. */
 public record MultiplayerProfile(String name, int headRgb, int bodyRgb, int outlineRgb) {
     public MultiplayerProfile {
-        if (name == null || name.isBlank()) throw new MultiplayerException("Player name cannot be empty.");
-        name = name.trim().replace("|", "").replace(";", "").replace("~", "");
-        if (name.length() > 16) name = name.substring(0, 16);
-        Objects.requireNonNull(name);
+        if (name == null) throw new MultiplayerException("Player name cannot be empty.");
+        String sanitized = name.trim().replaceAll("[\\p{Cntrl}|;~]", "");
+        if (sanitized.isBlank()) throw new MultiplayerException("Player name cannot be empty after sanitization.");
+        name = sanitized.length() > 16 ? sanitized.substring(0, 16) : sanitized;
         new Color(headRgb, true);
         new Color(bodyRgb, true);
         new Color(outlineRgb, true);
