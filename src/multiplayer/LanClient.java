@@ -69,10 +69,13 @@ public final class LanClient implements AutoCloseable {
             reader.setDaemon(true);
             reader.start();
         } catch (IOException exception) {
-            try { connection.close(); } catch (IOException ignored) { }
-            close();
+            closeConnection(connection);
             throw new MultiplayerConnectionException("Could not connect to " + address + ":" + port
                     + ". Check the host IP and local network.", exception);
+        } catch (RuntimeException exception) {
+            closeConnection(connection);
+            close();
+            throw exception;
         }
     }
 
@@ -111,6 +114,11 @@ public final class LanClient implements AutoCloseable {
             if (!closed.get()) listener.onDisconnected();
             close();
         }
+    }
+
+    /** Closes a partially established socket when its handshake cannot be completed. */
+    private static void closeConnection(Socket connection) {
+        try { connection.close(); } catch (IOException ignored) { }
     }
 
     /**
