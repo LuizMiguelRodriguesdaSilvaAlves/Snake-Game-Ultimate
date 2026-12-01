@@ -47,7 +47,7 @@ Enter the following sequence while the main menu is focused to open the secret s
 
 ### Chaos rules
 
-When Chaos is selected, the player chooses an intensity from 0 to 10. Zero activates the base Normal experience; values from 1 to 10 randomly select that many distinct standard modes. If both Normal and Reverse are selected, their execution order is randomized independently with a 50/50 chance. The first one in the composition order determines whether the round uses regular food and whether the player is drawn as a snake or as the hunted fruit. If Minefield is selected while Reverse establishes hunted-fruit identity, Minefield spawns one to five random mines at each ten-point milestone; touching one ends the round with MinaExplodiuException.
+When Chaos is selected, the player chooses an intensity from 0 to 13. Zero activates the base Normal experience; values from 1 to 13 randomly select that many distinct compatible modes from the thirteen-mode pool (the ten standard modes plus Run & Gun, Time Attack and Glitch). Boss Rush and nested Chaos are excluded. If both Normal and Reverse are selected, their relative execution order is randomized independently with a 50/50 chance. The first one in the composition order determines whether the round uses regular food and whether the player is drawn as a snake or as the hunted fruit. If Minefield is selected while Reverse establishes hunted-fruit identity, Minefield spawns one to five random mines at each ten-point milestone; touching one ends the round with MinaExplodiuException.
 
 When Minefield and Run & Gun are both active in Chaos, each hostile fruit destroyed by a player projectile triggers one random wave of one to five mines after the 10-point reward. If Reverse also establishes hunted-fruit identity, Minefield uses its existing ten-point milestone handling for that kill, so the same elimination never creates two waves.
 
@@ -91,6 +91,13 @@ The repository is organized by responsibility. The tree below highlights the tra
 
 ```text
 Snake-Game-Ultimate/
+├── .github/
+│   └── workflows/
+│       └── java-ci.yml
+├── .classpath
+├── .settings/
+│   ├── org.eclipse.core.resources.prefs
+│   └── org.eclipse.jdt.core.prefs
 ├── docs/
 │   └── CODE_DOCUMENTATION.md
 ├── scripts/
@@ -180,7 +187,7 @@ Snake-Game-Ultimate/
 │   ├── sistemaDeMovimentacaoGeral/
 │   │   ├── Direction.java
 │   │   └── Snake.java
-│   └── tela/
+│   ├── tela/
 │       ├── GameOverScreen.java
 │       ├── GamePanel.java
 │       ├── Main.java
@@ -189,6 +196,7 @@ Snake-Game-Ultimate/
 │       ├── TelaPersonalizacaoCobra.java
 │       ├── TelaSelecaoModoJogo.java
 │       └── TelaSelecaoTema.java
+│   └── module-info.java
 ├── tests/
 │   └── ModeSystemSmokeTest.java
 ├── .gitignore
@@ -215,6 +223,7 @@ Snake-Game-Ultimate/
 | `tests` | Dependency-free smoke tests for core mechanics and mode behavior. |
 | `docs` | Technical documentation and architecture reference. |
 | `scripts` | Build and test helper scripts. |
+| `.github/workflows` | GitHub Actions automation for Java 17 compilation and smoke tests. |
 
 ## Architecture
 
@@ -224,7 +233,7 @@ The project uses object-oriented composition and polymorphism:
 - `GameModeContext` exposes round state to mode implementations without coupling them to Swing components.
 - `GameModeRegistry` is the single catalog for standard and secret modes.
 - `CompositeGameMode` coordinates multiple modes in one round.
-- `ModoCaos` builds a randomized composite from the ten standard modes.
+- `ModoCaos` builds a randomized composite from thirteen compatible candidates: the ten standard modes plus Run & Gun, Time Attack and Glitch; Boss Rush and nested Chaos are excluded.
 - `GamePanel` owns the shared movement loop, common collisions, food placement, rendering and score display. Mode-specific rules remain inside mode classes.
 - `Snake` owns body movement, growth, shrinking, wraparound movement and teleportation.
 - `multiplayer.LanServer` owns the authoritative TCP match, validates player input and resolves majority votes with host tie-break.
@@ -281,7 +290,9 @@ javac -encoding UTF-8 -cp out -d out tests/ModeSystemSmokeTest.java
 java -ea -Djava.awt.headless=true -cp out ModeSystemSmokeTest
 ```
 
-The tests verify the mode catalog sizes, Chaos composition and 50/50 precedence, strict Chaos intensity validation, snake body continuity and shrinking, independent score files, Minefield blast damage, Run & Gun projectile behavior and Minefield waves after hostile-fruit defeats, Boss Rush energy, shooting, boss defeat, encounter progression and damage protection, Golden Fruit and Minefield wall/obstacle avoidance, fruit-identity Minefield score milestones and fatal explosion handling, Portal teleportation around combined-mode obstacles, and the dedicated exception contract for all eleven new modes.
+The tests verify the mode catalog sizes, Chaos composition and 50/50 precedence, strict 0–13 Chaos intensity validation, snake body continuity and shrinking, independent score files, Minefield blast damage, Run & Gun projectile behavior and Minefield waves after hostile-fruit defeats, Boss Rush energy, shooting, boss defeat, encounter progression and damage protection, Golden Fruit and Minefield wall/obstacle avoidance, fruit-identity Minefield score milestones and fatal explosion handling, Portal teleportation around combined-mode obstacles, and the dedicated exception contract for all eleven new modes.
+
+GitHub Actions runs this same script for pushes and pull requests targeting `main`. The workflow uses JDK 17 and has a bounded job timeout.
 
 ## Project status
 
