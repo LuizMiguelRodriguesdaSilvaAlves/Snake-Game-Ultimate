@@ -85,6 +85,137 @@ The LAN multiplayer subsystem supports up to four players (one host and up to th
 - Boss Rush firing: `Space`.
 - Restart after a game-over screen: select **Play Again**.
 
+## Project Structure
+
+The repository is organized by responsibility. The tree below highlights the tracked project directories and the source packages used by the application.
+
+```text
+Snake-Game-Ultimate/
+├── docs/
+│   └── CODE_DOCUMENTATION.md
+├── scripts/
+│   └── test.sh
+├── src/
+│   ├── configuracoes/
+│   │   └── GameConfig.java
+│   ├── configuracoesGerais/
+│   │   ├── TemaVisual.java
+│   │   └── Temas.java
+│   ├── customizacao/
+│   │   └── UserSettings.java
+│   ├── exceptions/
+│   │   ├── BossRushException.java
+│   │   ├── CampoMinadoException.java
+│   │   ├── ChaosModeException.java
+│   │   ├── ComboModeException.java
+│   │   ├── CorInvalidaException.java
+│   │   ├── CobraPersonalizacaoException.java
+│   │   ├── FoodGenerationException.java
+│   │   ├── GameInitializationException.java
+│   │   ├── GameModeException.java
+│   │   ├── GlitchModeException.java
+│   │   ├── GoldenFruitException.java
+│   │   ├── HighScorePersistenceException.java
+│   │   ├── KonamiCodeException.java
+│   │   ├── MenuNavigationException.java
+│   │   ├── MinaExplodiuException.java
+│   │   ├── MirroredControlsException.java
+│   │   ├── MultiplayerConnectionException.java
+│   │   ├── MultiplayerException.java
+│   │   ├── MultiplayerLobbyException.java
+│   │   ├── MultiplayerProtocolException.java
+│   │   ├── MovementException.java
+│   │   ├── NoWallsException.java
+│   │   ├── ObstacleModeException.java
+│   │   ├── PortalException.java
+│   │   ├── ReversoException.java
+│   │   ├── RunAndGunException.java
+│   │   ├── ScoreException.java
+│   │   ├── SnakeCustomizationException.java
+│   │   ├── SpeedModeException.java
+│   │   ├── StateValidationException.java
+│   │   ├── TemaInvalidoException.java
+│   │   ├── TemaNaoEncontradoException.java
+│   │   ├── TemaNuloException.java
+│   │   └── TimeAttackException.java
+│   ├── extras/
+│   │   └── TelaExtras.java
+│   ├── modosDeJogo/
+│   │   ├── CampoMinadoCell.java
+│   │   ├── CompositeGameMode.java
+│   │   ├── GameMode.java
+│   │   ├── GameModeContext.java
+│   │   ├── GameModeRegistry.java
+│   │   ├── GameModeType.java
+│   │   ├── ModoBossRush.java
+│   │   ├── ModoCaos.java
+│   │   ├── ModoCampoMinado.java
+│   │   ├── ModoCombo.java
+│   │   ├── ModoContrarrelogio.java
+│   │   ├── ModoEspelho.java
+│   │   ├── ModoFrutaDourada.java
+│   │   ├── ModoGlitch.java
+│   │   ├── ModoObstaculos.java
+│   │   ├── ModoPadrao.java
+│   │   ├── ModoPortal.java
+│   │   ├── ModoReverso.java
+│   │   ├── ModoRunGun.java
+│   │   ├── ModoSemParedes.java
+│   │   └── ModoVelocidade.java
+│   ├── multiplayer/
+│   │   ├── LanClient.java
+│   │   ├── LanServer.java
+│   │   ├── MultiplayerGamePanel.java
+│   │   ├── MultiplayerLobbyPanel.java
+│   │   ├── MultiplayerMenuPanel.java
+│   │   ├── MultiplayerProfile.java
+│   │   └── MultiplayerRuleset.java
+│   ├── personalizacaoCobra/
+│   │   ├── SkinType.java
+│   │   ├── SnakeCustomizer.java
+│   │   ├── SnakeSkin.java
+│   │   └── SnakeSkinManager.java
+│   ├── pontuacao/
+│   │   └── ScoreManager.java
+│   ├── sistemaDeMovimentacaoGeral/
+│   │   ├── Direction.java
+│   │   └── Snake.java
+│   └── tela/
+│       ├── GameOverScreen.java
+│       ├── GamePanel.java
+│       ├── Main.java
+│       ├── MenuInicial.java
+│       ├── TelaConfiguracaoMapa.java
+│       ├── TelaPersonalizacaoCobra.java
+│       ├── TelaSelecaoModoJogo.java
+│       └── TelaSelecaoTema.java
+├── tests/
+│   └── ModeSystemSmokeTest.java
+├── .gitignore
+├── .project
+├── LICENSE
+└── README.md
+```
+
+### Directory responsibilities
+
+| Directory | Responsibility |
+|---|---|
+| `src/configuracoes` | Board dimensions, cell size and base game timing. |
+| `src/configuracoesGerais` | Visual theme definitions and presets. |
+| `src/customizacao` | Persistent player preferences. |
+| `src/exceptions` | Dedicated exceptions for gameplay, validation, persistence and multiplayer. |
+| `src/extras` | Access to the Konami-exclusive game modes. |
+| `src/modosDeJogo` | Standard and secret modes, shared mode contracts, registry and composition. |
+| `src/multiplayer` | LAN host/client networking, lobby, rulesets and multiplayer interface. |
+| `src/personalizacaoCobra` | Snake skins, customization and appearance persistence. |
+| `src/pontuacao` | Score tracking and per-mode record persistence. |
+| `src/sistemaDeMovimentacaoGeral` | Snake movement, direction and body state. |
+| `src/tela` | Main application screens and shared gameplay interface. |
+| `tests` | Dependency-free smoke tests for core mechanics and mode behavior. |
+| `docs` | Technical documentation and architecture reference. |
+| `scripts` | Build and test helper scripts. |
+
 ## Architecture
 
 The project uses object-oriented composition and polymorphism:
