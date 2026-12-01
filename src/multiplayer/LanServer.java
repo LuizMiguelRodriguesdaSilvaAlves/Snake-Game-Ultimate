@@ -32,6 +32,7 @@ public final class LanServer implements AutoCloseable {
     public static final int DEFAULT_PORT = 47821;
     private static final int COLUMNS = 30;
     private static final int ROWS = 20;
+    private static final int MAX_CLIENT_MESSAGE_LENGTH = 256;
 
     private static final class PlayerState {
         final int id;
@@ -64,11 +65,16 @@ public final class LanServer implements AutoCloseable {
             input=new BufferedReader(new InputStreamReader(socket.getInputStream(),StandardCharsets.UTF_8));
             output=new PrintWriter(socket.getOutputStream(),true,StandardCharsets.UTF_8);
         }
-        void send(String line) { synchronized(output) { output.println(line); } }
+        void send(String line) {
+            synchronized(output) {
+                output.println(line);
+                if (output.checkError()) close();
+            }
+        }
         @Override public void run() {
             try {
                 String line;
-                while ((line=input.readLine())!=null && !closed.get()) handle(this,line);
+                while (!closed.get() && (line=readBoundedLine(input, MAX_CLIENT_MESSAGE_LENGTH))!=null) handle(this,line);
             } catch (IOException ignored) {
                 // A dropped peer is marked inactive by the cleanup path below.
             } finally { disconnect(this); }
@@ -115,6 +121,7 @@ public final class LanServer implements AutoCloseable {
     public int getPort() { return port; }
     /** Opens the TCP listener and starts accepting up to three remote players. */
     public synchronized void start() {
+        if (closed.get()) throw new MultiplayerLobbyException("A closed LAN host cannot be started again.");
         if (serverSocket!=null) throw new MultiplayerLobbyException("The LAN host is already running.");
         try { serverSocket=new ServerSocket(port); }
         catch(IOException exception) { throw new MultiplayerConnectionException("Could not open LAN port "+port+".",exception); }
@@ -141,6 +148,22 @@ public final class LanServer implements AutoCloseable {
             }
         }
     }
+    /**
+     * Reads one bounded line from a client. Oversized messages are rejected
+     * before they can be passed to the protocol parser.
+     */
+    private static String readBoundedLine(BufferedReader reader, int maxLength) throws IOException {
+        StringBuilder line = new StringBuilder(Math.min(maxLength, 64));
+        int value;
+        while ((value = reader.read()) != -1) {
+            if (value == '\n') return line.toString();
+            if (value == '\r') continue;
+            if (line.length() >= maxLength) throw new IOException("Client message exceeds the allowed size.");
+            line.append((char) value);
+        }
+        return line.length() == 0 ? null : line.toString();
+    }
+
     private void handle(Peer peer,String line) {
         String[] fields=line.split("\\|",-1);
         try {
@@ -148,6 +171,13 @@ public final class LanServer implements AutoCloseable {
                 String name=new String(Base64.getUrlDecoder().decode(fields[1]),StandardCharsets.UTF_8);
                 MultiplayerProfile profile=new MultiplayerProfile(name,Integer.parseInt(fields[2]),Integer.parseInt(fields[3]),Integer.parseInt(fields[4]));
                 synchronized(this) {
+                    // A socket can be accepted immediately before the host starts the countdown.
+                    // Re-check the lobby state here so a late handshake cannot join an active match.
+                    if(closed.get() || starting || running || finished) {
+                        peer.send("ERROR|MATCH_ALREADY_STARTED");
+                        peer.close();
+                        return;
+                    }
                     if(players.size()>=MAX_PLAYERS) { peer.send("ERROR|ROOM_FULL"); peer.close(); return; }
                     int id=1;
                     while(players.containsKey(id) && id<=MAX_PLAYERS) id++;
