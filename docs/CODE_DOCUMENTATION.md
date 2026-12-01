@@ -125,9 +125,9 @@ Boss Rush keeps its logic inside the mode implementation and uses the existing `
 
 The `multiplayer` package is a separate host-authoritative TCP subsystem. The base `MultiplayerException` and its specialized `MultiplayerConnectionException`, `MultiplayerProtocolException` and `MultiplayerLobbyException` subclasses are organized in the `exceptions` package. These types distinguish transport, packet and lobby-state failures.
 
-The host simulation owns shared food, player snake states, per-player scores and collision evaluation. Clients send only input and vote messages. The protocol is line-oriented and validates bounded message shapes; Java object deserialization is not used. Each client loads its own saved skin and transmits only three RGB color values during the connection handshake.
+The host simulation owns shared food, player snake states, per-player scores and collision evaluation. Clients send only input and vote messages. The protocol is line-oriented, rejects client messages longer than 256 characters and caps server messages consumed by clients at 65,536 characters. The client connection attempt has a five-second timeout; Java object deserialization is not used. Each client loads its own saved skin and transmits only three RGB color values during the connection handshake.
 
-## 5. Player movement and collision state
+## 6. Player movement and collision state
 
 ### `sistemaDeMovimentacaoGeral.Snake`
 
@@ -143,7 +143,7 @@ The snake stores its body in a head-to-tail deque of grid coordinates. Its const
 
 `shrink(int)` returns the actual number of removed segments. This allows damage mechanics to keep body length and score changes synchronized.
 
-## 6. Independent score persistence
+## 7. Independent score persistence
 
 ### `pontuacao.ScoreManager`
 
@@ -153,7 +153,7 @@ Every selected mode is assigned its stable ID through `GameMode.getId()`. The ID
 
 The current score can increase or decrease, but never below zero. The high score remains the best result for that mode and is written when the round ends. The Normal mode imports the legacy `~/.snake_highscore` value when no new Normal-mode record exists. Chaos has its own `chaos.score` record, separate from all standard modes.
 
-## 7. User-interface package
+## 8. User-interface package
 
 - `Main`: application entry point, main frame and centralized screen navigation.
 - `MenuInicial`: main menu and Konami Code recognition.
@@ -166,7 +166,7 @@ The current score can increase or decrease, but never below zero. The high score
 - `TelaConfiguracaoMapa`: map appearance configuration and preview.
 
 
-## 8. Configuration, appearance and support packages
+## 9. Configuration, appearance and support packages
 
 - `configuracoes.GameConfig`: board rows, columns, cell size and base timer delay.
 - `configuracoesGerais.TemaVisual`: visual theme data.
@@ -202,7 +202,7 @@ Every mode-specific exception extends `exceptions.GameModeException`, which itse
 | Progressive Speed | `SpeedModeException` |
 | No Walls | `NoWallsException` |
 
-These exceptions represent invalid lifecycle inputs, malformed update contexts, impossible mode-specific operations or violated invariants. Expected gameplay events—such as a projectile hitting a fruit, a boss reaching the player, a countdown expiring, or a player colliding with an obstacle—remain ordinary game-state transitions and are not modeled as exceptions. Chaos intensity must be explicitly within the supported 0–10 range; invalid values are rejected instead of silently clamped.
+These exceptions represent invalid lifecycle inputs, malformed update contexts, impossible mode-specific operations or violated invariants. Expected gameplay events—such as a projectile hitting a fruit, a boss reaching the player, a countdown expiring, or a player colliding with an obstacle—remain ordinary game-state transitions and are not modeled as exceptions. Chaos intensity must be explicitly within the supported 0–13 range; invalid values are rejected instead of silently clamped.
 
 ## 11. Adding a new game mode
 
