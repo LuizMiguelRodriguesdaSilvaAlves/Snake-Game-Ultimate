@@ -81,7 +81,7 @@ Chaos can select the ten standard modes and three compatible exclusive modes: Ru
 
 ## Multiplayer LAN
 
-The LAN multiplayer subsystem supports up to four players (one host and up to three clients). Players vote for one of four multiplayer rulesets: Classic, Combo, Progressive Speed or Wraparound. Every connected player must vote before the host can start. The most-voted ruleset wins; the host's vote breaks a tie. Each computer loads its own saved snake head/body/outline colors and sends only those RGB values during the lobby handshake. The host runs the authoritative game simulation and broadcasts board snapshots to connected clients. Reverse, Boss Rush and Run & Gun are intentionally excluded because their current mechanics assume one player entity.
+The LAN multiplayer subsystem supports up to four players (one host and up to three clients). Players vote for one of four multiplayer rulesets: Classic, Combo, Progressive Speed or Wraparound. Every connected player must vote before the host can start. The most-voted ruleset wins; the host's vote breaks a tie. Each computer loads its own saved snake head/body/outline colors and sends only those RGB values during the lobby handshake. The host runs the authoritative game simulation and broadcasts board snapshots to connected clients. The protocol bounds message sizes and applies a five-second connection/handshake timeout. Reverse, Boss Rush and Run & Gun are intentionally excluded because their current mechanics assume one player entity. The LAN mode has no player authentication or transport encryption and is intended only for trusted local networks.
 - Boss Rush firing: `Space`.
 - Restart after a game-over screen: select **Play Again**.
 
@@ -99,7 +99,8 @@ Snake-Game-Ultimate/
 │   ├── org.eclipse.core.resources.prefs
 │   └── org.eclipse.jdt.core.prefs
 ├── docs/
-│   └── CODE_DOCUMENTATION.md
+│   ├── CODE_DOCUMENTATION.md
+│   └── PROJECT_AUDIT.md
 ├── scripts/
 │   └── test.sh
 ├── src/
@@ -293,6 +294,12 @@ java -ea -Djava.awt.headless=true -cp out ModeSystemSmokeTest
 The tests verify the mode catalog sizes, Chaos composition and 50/50 precedence, strict 0–13 Chaos intensity validation, snake body continuity and shrinking, independent score files, Minefield blast damage, Run & Gun projectile behavior and Minefield waves after hostile-fruit defeats, Boss Rush energy, shooting, boss defeat, encounter progression and damage protection, Golden Fruit and Minefield wall/obstacle avoidance, fruit-identity Minefield score milestones and fatal explosion handling, Portal teleportation around combined-mode obstacles, and the dedicated exception contract for all eleven new modes.
 
 GitHub Actions runs this same script for pushes and pull requests targeting `main`. The workflow uses JDK 17 and has a bounded job timeout.
+
+## Known limitations
+
+- The multiplayer integration tests use loopback sockets. They validate local protocol behavior, but do not replace testing across separate computers, Wi-Fi access points, routers or host firewalls.
+- GitHub Actions compiles and tests the application in headless mode. Swing screens, scaling, focus and visual layout still require a manual desktop-session review.
+- LAN connections are not authenticated or encrypted. Do not expose the multiplayer port to untrusted networks or the public internet.
 
 ## Project status
 
