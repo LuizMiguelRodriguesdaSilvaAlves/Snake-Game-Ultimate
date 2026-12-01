@@ -78,12 +78,12 @@ Chaos can select the ten standard modes and three compatible exclusive modes: Ru
 
 - Movement: Arrow keys or `W`, `A`, `S`, `D`.
 - Run & Gun firing: `Space`.
+- Boss Rush firing: `Space`.
+- Restart after a game-over screen: select **Play Again**.
 
 ## Multiplayer LAN
 
 The LAN multiplayer subsystem supports up to four players (one host and up to three clients). Players vote for one of four multiplayer rulesets: Classic, Combo, Progressive Speed or Wraparound. Every connected player must vote before the host can start. The most-voted ruleset wins; the host's vote breaks a tie. Each computer loads its own saved snake head/body/outline colors and sends only those RGB values during the lobby handshake. The host runs the authoritative game simulation and broadcasts board snapshots to connected clients. The protocol bounds message sizes and applies a five-second connection/handshake timeout. Reverse, Boss Rush and Run & Gun are intentionally excluded because their current mechanics assume one player entity. The LAN mode has no player authentication or transport encryption and is intended only for trusted local networks.
-- Boss Rush firing: `Space`.
-- Restart after a game-over screen: select **Play Again**.
 
 ## Project Structure
 
