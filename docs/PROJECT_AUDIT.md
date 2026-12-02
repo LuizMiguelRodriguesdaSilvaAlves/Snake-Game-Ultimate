@@ -1,6 +1,6 @@
 # Project Audit
 
-**Audit date:** 2026-12-01  
+**Audit date:** 2026-12-02  
 **Repository:** `LuizMiguelRodriguesdaSilvaAlves/Snake-Game-Ultimate`  
 **Baseline snapshot:** `b9164e7260dfc01e413f6a9619d0a5eff0a37642`  
 **Scope:** source tree, Chaos mode behavior, documentation, build/test workflow, score persistence, and LAN protocol.
@@ -28,14 +28,17 @@ The repository's GitHub Actions workflow compiles with JDK 17 and runs `scripts/
 
 The smoke-test suite now includes an additional LAN capacity/input-boundary test alongside the existing gameplay, Chaos, persistence and LAN handshake/voting/snapshot/restart checks. The workflow result for the final audit commit is recorded in the GitHub Actions run linked from the repository's commit history.
 
-## Items that still require manual validation
+## Manual validation completed
 
-These checks cannot be proven by a headless CI run or a loopback socket test:
+On 2026-12-02, the maintainer confirmed that the desktop interface and LAN multiplayer had already been tested manually. A final LAN regression checklist was then completed successfully, with all 14 checks marked OK.
 
-1. Open the Swing application on a desktop and inspect all menus, board layouts, HUDs, dialogs, focus behavior and window transitions.
-2. Test LAN multiplayer on separate computers over the intended Wi-Fi/Ethernet network, including host and client firewalls, disconnects, host shutdown and reconnect attempts.
-3. Confirm the displayed board dimensions and player layout at the actual screen resolution used by players.
-4. Review the final release package and run instructions on a clean machine.
+The multiplayer checklist covered:
+- Connection of the second, third and fourth players, and rejection of a fifth player.
+- Match synchronization, host-selected map and fruit color, scoring and gameplay events.
+- Normal match shutdown, client disconnect/reconnect and creation of a new room.
+- Player-name sanitization, invalid-port rejection, handshake timeout, oversized-message rejection and rejection of joins after match start.
+
+The maintainer reported that the game was working correctly after these checks. This manual validation complements, rather than replaces, the automated Java 17 CI and smoke tests.
 
 ## Security boundary
 
@@ -43,4 +46,4 @@ The LAN protocol is not authenticated and does not encrypt traffic. The host-aut
 
 ## Audit disposition
 
-The documentation inconsistencies and the identified LAN input/connection issues were corrected. Automated verification is handled by GitHub Actions. The project should not be described as fully validated for physical LAN deployment or visual Swing behavior until the manual checks above are completed.
+The identified documentation inconsistencies and LAN input/connection issues were corrected. Automated verification passes through GitHub Actions, and the maintainer has now reported successful manual validation of the Swing interface and all 14 final LAN regression checks. The project is considered feature-complete and ready for its `v1.0.0` release. The LAN security boundary described above remains a deliberate limitation and must be respected.
