@@ -303,7 +303,13 @@ GitHub Actions runs this same script for pushes and pull requests targeting `mai
 
 ## Project status
 
-This release contains the expanded mode system and the corrections documented above. The Java source is organized under `src/`; compiled output, IDE caches and personal score files should not be committed.
+**Version 1.0.0 — Completed / Maintenance Mode**
+
+Core gameplay, the Swing interface and LAN multiplayer have completed manual validation. The final LAN regression checklist passed all 14 checks on 2026-12-02, covering player capacity, synchronization, host configuration, disconnect/reconnect, protocol limits and connection timeouts. The Java 17 CI workflow also compiles the project and passes the automated smoke-test suite.
+
+The project is feature-complete and will remain in maintenance mode. Future changes should be limited to verified bug fixes, compatibility updates or security improvements. No new gameplay features are planned.
+
+The executable package and release notes are available from the [GitHub Releases page](https://github.com/LuizMiguelRodriguesdaSilvaAlves/Snake-Game-Ultimate/releases/latest).
 
 ## License
 
