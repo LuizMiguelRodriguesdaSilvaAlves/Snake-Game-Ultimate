@@ -1,5 +1,7 @@
 # Snake Game Ultimate
 
+**Português (Brasil):** [Leia a documentação completa em português](README.pt-BR.md)
+
 An expanded Snake game built with Java and Swing. The project focuses on object-oriented design, modular game rules, reusable mode contracts, customizable visuals and independent score records.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
